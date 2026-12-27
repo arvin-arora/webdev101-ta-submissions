@@ -1,0 +1,19 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Dependencies & build output (in case anyone tries bonus Tailwind CLI)
+node_modules/
+dist/
+.env
+.env.*
+
+# Logs
+*.log

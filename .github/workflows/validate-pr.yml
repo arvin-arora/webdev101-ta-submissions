@@ -1,0 +1,102 @@
+name: Validate PR Submission
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-paths:
+    name: Check submission folder structure
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate changed file paths
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_ACTOR: ${{ github.event.pull_request.user.login }}
+          REPO_OWNER: ${{ github.repository_owner }}
+        run: |
+          python3 - <<'EOF'
+          import os
+          import re
+          import subprocess
+          import sys
+
+          base = os.environ["BASE_SHA"]
+          head = os.environ["HEAD_SHA"]
+          actor = os.environ["PR_ACTOR"]
+          owner = os.environ["REPO_OWNER"]
+
+          if actor.lower() == owner.lower():
+              print(f"PR opened by repository owner ({actor}); skipping student path check.")
+              sys.exit(0)
+
+          diff = subprocess.check_output(
+              ["git", "diff", "--name-only", "-z", f"{base}...{head}"],
+          ).decode("utf-8")
+          files = [f for f in diff.split("\0") if f]
+
+          if not files:
+              print("::error::No changed files found in this Pull Request.")
+              sys.exit(1)
+
+          allowed_projects = {"type-master", "task-management"}
+          folder_pattern = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+          errors = []
+          student_folders = set()
+
+          for path in files:
+              parts = path.split("/")
+              if len(parts) < 4 or parts[0] != "submissions":
+                  errors.append(
+                      f"Invalid path '{path}'. All files must be under "
+                      "submissions/<rollno-firstname-lastname>/<project>/..."
+                  )
+                  continue
+
+              student, project = parts[1], parts[2]
+              if not folder_pattern.match(student):
+                  errors.append(
+                      f"Invalid student folder name '{student}' in '{path}'. "
+                      "Use lowercase letters, digits, and hyphens only "
+                      "(e.g., 24bcs001-aarav-sharma)."
+                  )
+              if project not in allowed_projects:
+                  errors.append(
+                      f"Invalid project folder '{project}' in '{path}'. "
+                      "Must be one of: type-master, task-management."
+                  )
+              student_folders.add(student)
+
+          if len(student_folders) > 1:
+              errors.append(
+                  f"PR modifies multiple student folders: {sorted(student_folders)}. "
+                  "Please only submit files inside your own folder."
+              )
+
+          if errors:
+              print("::error::Submission path validation failed:")
+              for err in errors:
+                  print(f"  - {err}")
+              print("\nExpected structure:")
+              print("  submissions/<rollno-firstname-lastname>/type-master/index.html")
+              print("  submissions/<rollno-firstname-lastname>/task-management/index.html")
+              sys.exit(1)
+
+          print("Submission path validation passed!")
+          print(f"Student folder: {next(iter(student_folders))}")
+          print(f"Changed files ({len(files)}):")
+          for f in files:
+              print(f"  - {f}")
+          EOF
