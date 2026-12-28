@@ -31,7 +31,6 @@ textarea:focus-visible {
     outline-offset: 3px;
 }
 
-/* Application layout */
 .app {
     display: grid;
     grid-template-columns: 260px minmax(0, 1fr);
@@ -121,7 +120,6 @@ textarea:focus-visible {
     gap: 10px;
 }
 
-/* Main workspace */
 .workspace {
     min-width: 0;
     padding: 32px;
@@ -175,7 +173,6 @@ textarea:focus-visible {
     gap: 16px;
 }
 
-/* Ticket cards */
 .ticket-card {
     padding: 18px;
     border: 1px solid #e2e8f0;
@@ -259,7 +256,6 @@ textarea:focus-visible {
     margin-top: 18px;
 }
 
-/* Form and buttons */
 input[type="text"],
 textarea {
     width: 100%;
@@ -303,7 +299,6 @@ textarea {
     color: #b91c1c;
 }
 
-/* Modal */
 .create-ticket-modal {
     position: fixed;
     inset: 0;
